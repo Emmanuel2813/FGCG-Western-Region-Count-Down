@@ -119,6 +119,7 @@ body.broadcast img.pic{max-height:38vh}
     <label id="castBox" hidden>Broadcast link (opens as a clean screen with no buttons)<input id="madeCast" readonly></label>
     <button id="copyCast" type="button" hidden>Copy broadcast link</button>
     <h2>With pictures: host your own copy</h2>
+    <button id="onePage" type="button" class="wa">Download page with pictures (newyear.html)</button>
     <label>Your site address (add after your first upload)<input id="fUrl" type="url" placeholder="https://your-name.vercel.app"></label>
     <button id="export" type="button" class="wa">Download my site (zip)</button>
   </section>
@@ -168,7 +169,7 @@ function draw() {
   document.title = cfg.title;
   $('heading').textContent = done ? cfg.done : headText();
   Object.assign($('heading').style, {fontFamily: done || !cfg.headFont ? '' : FONTS[cfg.headFont], fontSize: done || !cfg.headSize ? '' : cfg.headSize + 'px', color: done ? '' : cfg.headColor || ''});
-  for (const [id, src, show] of [['picBefore', cfg.before, !done], ['picAfter', cfg.after, done]]) {
+  for (const [id, src, show] of [['picBefore', cfg.before, !done || !cfg.after], ['picAfter', cfg.after, done]]) {
     if (src) $(id).src = src;
     $(id).hidden = !(src && show);
   }
@@ -180,9 +181,9 @@ function draw() {
   $('textBefore').hidden = !cfg.textBefore || !!cfg.before || done;
   $('clock').hidden = done;
   if (cfg.logo) $('logo').src = cfg.logo;
-  $('logo').hidden = !cfg.logo || done;
+  $('logo').hidden = !cfg.logo;
   $('logoText').textContent = cfg.logoText || '';
-  $('logoText').hidden = !cfg.logoText || !!cfg.logo || done;
+  $('logoText').hidden = !cfg.logoText || !!cfg.logo;
   shownKey = key(done);
   $('texts').replaceChildren(...visible(done).map(b => {
     const p = document.createElement('p');
@@ -237,7 +238,7 @@ function picture(live) {
   if (!done && !cfg.logo && cfg.logoText) {
     x.textAlign = 'left'; x.fillStyle = '#ffc94d'; x.font = 'bold 40px sans-serif'; x.fillText(cfg.logoText, 30, 60, 500);
   }
-  if (!done && logo && logo.complete && logo.naturalWidth) {
+  if (logo && logo.complete && logo.naturalWidth) {
     const k = Math.min(220 / logo.naturalWidth, 90 / logo.naturalHeight);
     x.drawImage(logo, 30, 24, logo.naturalWidth * k, logo.naturalHeight * k);
   }
@@ -432,6 +433,11 @@ else {
   $('copyCast').onclick = async () => {
     $('madeCast').select();
     try { await navigator.clipboard.writeText($('madeCast').value); $('note').textContent = "Broadcast link copied."; } catch (e) { $('note').textContent = "Copy the link from the box."; }
+  };
+  $('onePage').onclick = () => {
+    const keep = cfg.url; cfg.url = '';
+    save(sitePage(), 'newyear.html', 'text/html'); cfg.url = keep;
+    $('note').textContent = "Saved newyear.html. Upload it to your GitHub repository.";
   };
   $('add').onclick = () => { cfg.texts.push({text: "Your text", size: 24, color: "#ffffff", font: "Plain", bold: false, italic: false, align: "center", when: "always"}); editorBlocks(); draw(); };
   editorBlocks();
