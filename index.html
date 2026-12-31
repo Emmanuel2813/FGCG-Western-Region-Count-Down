@@ -53,6 +53,7 @@ dialog::backdrop{background:#000c}
 body.broadcast main{min-height:100vh;min-height:100dvh;justify-content:center;max-width:900px}
 body.broadcast .row,body.broadcast #note,body.broadcast #editor{display:none}
 body.broadcast img.pic{max-height:38vh}
+.added{display:flex;align-items:center;gap:8px;color:#7dffa6}.added img{height:56px;max-width:110px;object-fit:contain;border-radius:8px}
 </style></head><body>
 <canvas id="sky"></canvas>
 <main>
@@ -163,7 +164,21 @@ const left = () => {
 };
 const pad = n => String(n).padStart(2, '0');
 
+function status() {
+  for (const [id, key] of [['fLogo', 'logo'], ['fBefore', 'before'], ['fAfter', 'after']]) {
+    const input = $(id);
+    if (!input) return;
+    let box = $(id + 'Ok');
+    if (!box) { box = document.createElement('span'); box.id = id + 'Ok'; box.className = 'added'; input.after(box); }
+    if (box.dataset.src === (cfg[key] || '')) continue;
+    box.dataset.src = cfg[key] || '';
+    box.replaceChildren();
+    if (cfg[key]) { const im = new Image(); im.src = cfg[key]; box.append(im, '\u2713 Picture added'); }
+    else box.textContent = 'No picture added yet';
+  }
+}
 function draw() {
+  status();
   const done = preview || left().t === 0;
   partying = done;
   document.title = cfg.title;
