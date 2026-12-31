@@ -50,6 +50,9 @@ input[type=color]{height:42px;padding:2px}
 dialog{width:min(94vw,460px);max-height:94vh;border:0;border-radius:18px;padding:16px;background:#1a1244;color:var(--ink)}
 dialog::backdrop{background:#000c}
 #cropView{display:block;max-width:100%;max-height:50vh;margin:0 auto;touch-action:none;cursor:move;border:2px solid var(--gold);background:repeating-conic-gradient(#444 0 25%,#333 0 50%) 0 0/20px 20px}
+body.broadcast main{min-height:100vh;min-height:100dvh;justify-content:center;max-width:900px}
+body.broadcast .row,body.broadcast #note,body.broadcast #editor{display:none}
+body.broadcast img.pic{max-height:38vh}
 </style></head><body>
 <canvas id="sky"></canvas>
 <main>
@@ -66,6 +69,7 @@ dialog::backdrop{background:#000c}
   <div class="row">
     <button class="wa" id="wa">Share picture + link</button>
     <button class="fb" id="fb">Share on Facebook</button>
+    <button id="cast">Broadcast view</button>
     <button id="test">Preview the ending</button>
   </div>
   <p id="note" aria-live="polite"></p>
@@ -265,6 +269,23 @@ $('fb').onclick = () => {
   window.open("https://www.facebook.com/sharer/sharer.php?u=" + encodeURIComponent(link()), '_blank');
 };
 $('test').onclick = () => { preview = !preview; bits = []; $('test').textContent = preview ? "Back to countdown" : "Preview the ending"; draw(); };
+
+// ---------- broadcast view: clean full screen for screen streaming ----------
+let lock = null;
+async function stayAwake() { try { lock = await navigator.wakeLock.request('screen'); } catch (e) {} }
+function leaveBroadcast() {
+  document.body.classList.remove('broadcast'); lock?.release(); lock = null;
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+}
+$('cast').onclick = e => {
+  e.stopPropagation();
+  document.body.classList.add('broadcast'); scrollTo(0, 0);
+  document.documentElement.requestFullscreen?.().catch(() => {});
+  stayAwake();
+};
+// double tap anywhere to leave
+addEventListener('dblclick', () => { if (document.body.classList.contains('broadcast')) leaveBroadcast(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && document.body.classList.contains('broadcast')) stayAwake(); });
 
 // ---------- zip (no compression) ----------
 function crc(u) { let c = -1; for (const b of u) { c ^= b; for (let i = 0; i < 8; i++) c = (c >>> 1) ^ (0xEDB88320 & -(c & 1)); } return (c ^ -1) >>> 0; }
