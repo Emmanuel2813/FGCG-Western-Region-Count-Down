@@ -116,6 +116,8 @@ body.broadcast img.pic{max-height:38vh}
     <button id="make" type="button" class="wa">Create my link</button>
     <input id="made" readonly aria-label="Your countdown link" hidden>
     <a id="open" target="_blank" rel="noopener" style="color:var(--gold)" hidden>Open my countdown</a>
+    <label id="castBox" hidden>Broadcast link (opens as a clean screen with no buttons)<input id="madeCast" readonly></label>
+    <button id="copyCast" type="button" hidden>Copy broadcast link</button>
     <h2>With pictures: host your own copy</h2>
     <label>Your site address (add after your first upload)<input id="fUrl" type="url" placeholder="https://your-name.vercel.app"></label>
     <button id="export" type="button" class="wa">Download my site (zip)</button>
@@ -287,6 +289,9 @@ $('cast').onclick = e => {
 addEventListener('dblclick', () => { if (document.body.classList.contains('broadcast')) leaveBroadcast(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && document.body.classList.contains('broadcast')) stayAwake(); });
 
+// a broadcast link opens straight into the clean view
+if (new URLSearchParams(location.search).has('live')) { document.body.classList.add('broadcast'); stayAwake(); }
+
 // ---------- zip (no compression) ----------
 function crc(u) { let c = -1; for (const b of u) { c ^= b; for (let i = 0; i < 8; i++) c = (c >>> 1) ^ (0xEDB88320 & -(c & 1)); } return (c ^ -1) >>> 0; }
 function zip(files) {
@@ -420,9 +425,13 @@ else {
   $('make').onclick = async () => {
     const url = madeLink();
     if (!online()) { $('note').textContent = offline; return; }
-    $('made').value = url; $('open').href = url; $('made').hidden = $('open').hidden = false;
+    $('made').value = url; $('madeCast').value = url + '&live=1'; $('castBox').hidden = $('copyCast').hidden = false; $('open').href = url; $('made').hidden = $('open').hidden = false;
     $('made').select();
     try { await navigator.clipboard.writeText(url); $('note').textContent = "Link copied."; } catch (e) { $('note').textContent = "Copy the link from the box."; }
+  };
+  $('copyCast').onclick = async () => {
+    $('madeCast').select();
+    try { await navigator.clipboard.writeText($('madeCast').value); $('note').textContent = "Broadcast link copied."; } catch (e) { $('note').textContent = "Copy the link from the box."; }
   };
   $('add').onclick = () => { cfg.texts.push({text: "Your text", size: 24, color: "#ffffff", font: "Plain", bold: false, italic: false, align: "center", when: "always"}); editorBlocks(); draw(); };
   editorBlocks();
