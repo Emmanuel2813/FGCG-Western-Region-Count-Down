@@ -3,6 +3,10 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Countdown maker</title>
 <meta property="og:type" content="website">
+<meta property="og:image" content="https://fgcg-western-region-count-down.vercel.app/api/og">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <meta property="og:title" content="Live countdown">
 <meta property="og:description" content="Open to watch the countdown live!">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;800&family=Outfit:wght@400;700&family=Dancing+Script:wght@400;700&display=swap">
@@ -136,7 +140,7 @@ if (PACKED) try {
 function madeLink() {
   const {before, after, logo, url, ...text} = cfg;
   const packed = btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(text)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  return location.href.split(/[?#]/)[0] + '?c=' + packed;
+  return new URL('s', location.href.split(/[?#]/)[0]).href + '?c=' + packed;
 }
 let preview = false, partying = null, bits = [], peek = 0, shownKey = '';
 // texts can have an optional start and end time

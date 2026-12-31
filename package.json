@@ -1,0 +1,4 @@
+{
+  "type": "module",
+  "dependencies": { "@vercel/og": "1.4.0" }
+}
