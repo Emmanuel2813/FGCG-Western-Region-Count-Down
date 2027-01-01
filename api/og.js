@@ -13,7 +13,14 @@ export function GET(request) {
       el({ fontSize: 120, color: '#ffc94d' }, String(n).padStart(2, '0')),
       el({ fontSize: 36, color: '#b9b6dd' }, label),
     ])));
+  const pic = t ? cfg.before : cfg.after || cfg.before;
+  const ok = typeof pic === 'string' && /^https:\/\/[a-z0-9-]+\.public\.blob\.vercel-storage\.com\//i.test(pic);
+  const back = ok ? [
+    { type: 'img', props: { src: pic, width: 1200, height: 630, style: { position: 'absolute', top: 0, left: 0, objectFit: 'cover' } } },
+    el({ position: 'absolute', top: 0, left: 0, width: 1200, height: 630, background: 'rgba(8,8,30,0.6)' }, []),
+  ] : [];
   const root = el({ width: '100%', height: '100%', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 40, background: 'linear-gradient(180deg,#0b0f2e,#2a1656)', color: '#fff6e3' }, [
+    ...back,
     el({ fontSize: 68, textAlign: 'center', justifyContent: 'center' }, title),
     ...(t ? [clock, el({ fontSize: 32, marginTop: 36, color: '#b9b6dd' }, 'Tap to watch it live')] : []),
   ]);
