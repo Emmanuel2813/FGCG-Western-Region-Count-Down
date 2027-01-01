@@ -113,7 +113,7 @@ body.broadcast img.pic{max-height:38vh}
     <button id="add" type="button">Add text</button>
     <label>Check timed texts as if it were (optional)<input id="fPeek" type="datetime-local"></label>
     <h2>Get your link</h2>
-    <p>The link carries your heading, date, texts and animations. Logo and pictures are not included.</p>
+    <p>The link carries your heading, date, texts, animations, logo and pictures. Pictures are stored online, and anyone with the link can see them.</p>
     <button id="make" type="button" class="wa">Create my link</button>
     <input id="made" readonly aria-label="Your countdown link" hidden>
     <a id="open" target="_blank" rel="noopener" style="color:var(--gold)" hidden>Open my countdown</a>
@@ -135,18 +135,34 @@ const animClass = a => a && a !== 'none' ? 'a-' + a : '';
 const opt = (list, v) => list.map(([val, l]) => `<option value="${val}" ${val === v ? 'selected' : ''}>${l}</option>`).join('');
 const headText = () => cfg.head ?? 'Counting down to ' + cfg.title;
 const FONTS = {Plain: "Outfit, sans-serif", Bold: "Unbounded, sans-serif", Script: "'Dancing Script', cursive", Serif: "Georgia, serif"};
-const cfg = CONFIG || {title: "New Year 2027", at: new Date(2027, 0, 1).getTime(), done: "Happy New Year 2027!", before: "", after: "", url: "",
+const NEXT = new Date().getFullYear() + 1;
+const cfg = CONFIG || {title: "New Year " + NEXT, at: new Date(NEXT, 0, 1).getTime(), done: "Happy New Year " + NEXT + "!", before: "", after: "", url: "",
   texts: [{text: "Something wonderful is coming", size: 22, color: "#fff6e3", font: "Script", bold: true, italic: false, align: "center", when: "before"}]};
 // A created link carries the text settings in ?c=, and opens without the form
+// only pictures from Vercel Blob storage are accepted from a link
+function safe(u) {
+  try { const x = new URL(u); return x.protocol === 'https:' && x.hostname.endsWith('.public.blob.vercel-storage.com') ? x.href : ''; } catch (e) { return ''; }
+}
+const uploaded = {};   // picture data -> online address
+const pending = () => ['logo', 'before', 'after'].map(k => cfg[k]).filter(v => v && v.startsWith('data:') && !uploaded[v]);
+async function uploadPictures() {
+  for (const data of pending()) {
+    const res = await fetch('/api/upload', {method: 'POST', body: new Blob([bytes(data)], {type: data.slice(5, data.indexOf(';'))})});
+    const out = await res.json().catch(() => ({}));
+    if (!res.ok || !safe(out.url)) throw new Error(out.error || 'Upload failed (' + res.status + ')');
+    uploaded[data] = out.url;
+  }
+}
 const PACKED = !CONFIG && new URLSearchParams(location.search).get('c');
 let shared = false;
 if (PACKED) try {
   const raw = atob(PACKED.replace(/-/g, '+').replace(/_/g, '/'));
   const data = JSON.parse(new TextDecoder().decode(Uint8Array.from(raw, ch => ch.charCodeAt(0))));
-  if (data && Array.isArray(data.texts) && data.at) { Object.assign(cfg, data, {before: '', after: '', logo: '', url: ''}); shared = true; }
+  if (data && Array.isArray(data.texts) && data.at) { Object.assign(cfg, data, {before: safe(data.before), after: safe(data.after), logo: safe(data.logo), url: ''}); shared = true; }
 } catch (e) {}
 function madeLink() {
   const {before, after, logo, url, ...text} = cfg;
+  for (const [k, v] of Object.entries({before, after, logo})) { const online = uploaded[v] || safe(v); if (online) text[k] = online; }
   const packed = btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(text)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   return new URL('s', location.href.split(/[?#]/)[0]).href + '?c=' + packed;
 }
@@ -219,7 +235,7 @@ function tick() {
 const imgs = {};
 function image(src) {
   if (!src) return null;
-  if (!imgs[src]) { imgs[src] = new Image(); imgs[src].src = src; }
+  if (!imgs[src]) { imgs[src] = new Image(); if (!src.startsWith('data:')) imgs[src].crossOrigin = 'anonymous'; imgs[src].src = src; }
   return imgs[src];
 }
 function picture(live) {
@@ -272,6 +288,7 @@ function save(data, name, type) {
 const offline = "Put the page online first. A file on your device has no link that others can open.";
 $('wa').onclick = async () => {
   if (!online()) { $('note').textContent = offline; return; }
+  if (!CONFIG && !shared && pending().length) { $('note').textContent = "Tap Create my link first, so your pictures go with the link."; return; }
   const p = left();
   const text = (p.t ? p.d + "d " + p.h + "h " + p.m + "m left until " + cfg.title : cfg.title + " is here!") + "\nWatch live: " + link();
   const file = new File([bytes(picture(true))], 'countdown.jpg', {type: 'image/jpeg'});
@@ -284,6 +301,7 @@ $('wa').onclick = async () => {
 };
 $('fb').onclick = () => {
   if (!online()) { $('note').textContent = offline; return; }
+  if (!CONFIG && !shared && pending().length) { $('note').textContent = "Tap Create my link first, so your pictures go with the link."; return; }
   window.open("https://www.facebook.com/sharer/sharer.php?u=" + encodeURIComponent(link()), '_blank');
 };
 $('test').onclick = () => { preview = !preview; bits = []; $('test').textContent = preview ? "Back to countdown" : "Preview the ending"; draw(); };
@@ -439,8 +457,12 @@ else {
   $('fHeadSize').value = 32;
   for (const [id, k] of [['fHeadFont', 'headFont'], ['fHeadSize', 'headSize'], ['fHeadColor', 'headColor']]) $(id).oninput = e => { cfg[k] = e.target.value; draw(); };
   $('make').onclick = async () => {
-    const url = madeLink();
     if (!online()) { $('note').textContent = offline; return; }
+    $('make').disabled = true; $('note').textContent = "Uploading pictures...";
+    try { await uploadPictures(); }
+    catch (e) { $('note').textContent = "Pictures could not be uploaded: " + e.message; return; }
+    finally { $('make').disabled = false; }
+    const url = madeLink();
     $('made').value = url; $('madeCast').value = url + '&live=1'; $('castBox').hidden = $('copyCast').hidden = false; $('open').href = url; $('made').hidden = $('open').hidden = false;
     $('made').select();
     try { await navigator.clipboard.writeText(url); $('note').textContent = "Link copied."; } catch (e) { $('note').textContent = "Copy the link from the box."; }
